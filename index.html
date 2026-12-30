@@ -349,11 +349,12 @@
     const sCtx = safeCanvas.getContext("2d");
 
     const LOOPS = [
-      { label: "01 Min Loop (60 s)",     secs: 60 },
-      { label: "15 Min Loop (900 s)",    secs: 900 },
-      { label: "99 Min Disc (5,940 s)",  secs: 5940 },
-      { label: "30 Hr Loop (108,000 s)", secs: 108000 },
-      { label: "60 Hr Loop (216,000 s)", secs: 216000 }
+      { label: "01 Min Loop (60 s)",      secs: 60 },
+      { label: "15 Min Loop (900 s)",     secs: 900 },
+      { label: "55 Min Episode (3,300 s)", secs: 3300 },
+      { label: "99 Min Disc (5,940 s)",   secs: 5940 },
+      { label: "30 Hr Loop (108,000 s)",  secs: 108000 },
+      { label: "60 Hr Loop (216,000 s)",  secs: 216000 }
     ];
 
     function formatBytes(mb) {
@@ -417,7 +418,7 @@
       const audioMbps = (baseStereoKbps * (channels / 2)) / 1000;
 
       const isInterlaced = mode.endsWith("i");
-      const fps = (mode === "60i" || mode === "30p") ? 30 : (mode === "50i" ? 25 : 60);
+      const fps = mode === "24p" ? 24 : ((mode === "60i" || mode === "30p") ? 30 : (mode === "50i" ? 25 : 60));
       const totalPx = ow * oh;
 
       const mpeg2Mbps = (totalPx * fps * 0.153) / 1000000;
@@ -449,7 +450,18 @@
           ? "FITS (" + formatBytes(freeMb) + " free)"
           : "OVER (" + (mb265 / 870).toFixed(1) + "x)";
 
-              const sHtml  = parseFloat(document.getElementById("sliderHtml").value) || 2;
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + loop.label + "</td>" +
+          "<td>" + formatBytes(mbMpeg2) + "</td>" +
+          "<td>" + formatBytes(mbMpeg4) + "</td>" +
+          '<td style="color:var(--accent-blue);font-weight:700;">' + formatBytes(mb264) + "</td>" +
+          '<td style="color:var(--accent-green);font-weight:700;">' + formatBytes(mb265) + "</td>" +
+          "<td>" + fitTxt + "</td>";
+        loopTableBody.appendChild(tr);
+      }
+
+      const sHtml  = parseFloat(document.getElementById("sliderHtml").value) || 2;
       const sClips = parseFloat(document.getElementById("sliderClips").value) || 68;
       const sAudio = parseFloat(document.getElementById("sliderAudio").value) || 30;
       const wSum   = sHtml + sClips + sAudio;
@@ -470,11 +482,11 @@
       const clipsMb      = freeSpaceMb * rClips;
       const audioExtraMb = freeSpaceMb * rAudio;
 
-      // Realistic CMS capacities: 25 KB rich article pages, 0.73 Mbps 720p x265 clips, 66 kbps ATRAC LP2 audio
-      const richPages   = Math.floor((htmlMb * 1024) / 25);
-      const clipMins720 = (clipsMb * 8) / (0.73 * 60);
-      const clipMins480 = (clipsMb * 8) / (0.45 * 60);
-      const audioMins66 = (audioExtraMb * 8) / (0.066 * 60);
+      const stillFrames720 = Math.floor((htmlMb * 1024) / 75);
+      const richPages      = Math.floor((htmlMb * 1024) / 25);
+      const clipMins720    = (clipsMb * 8) / (0.73 * 60);
+      const clipMins250k   = (clipsMb * 8) / (0.25 * 60);
+      const audioMins66    = (audioExtraMb * 8) / (0.066 * 60);
 
       const pct = (val) => Math.min(100, (val / discTotalMb) * 100).toFixed(2) + "%";
       document.getElementById("barMaster").style.width = pct(master55Mb);
@@ -488,16 +500,13 @@
 
       document.getElementById("partitionLegend").innerHTML =
         '<div><span style="color:#f87171;">■</span> Master (55m): <strong>' + master55Mb.toFixed(1) + ' MB</strong></div>' +
-        '<div><span style="color:#d4b475;">■</span> CMS Pages (~25 KB): <strong>' + htmlMb.toFixed(1) + ' MB</strong> (' + richPages.toLocaleString() + ' pgs)</div>' +
-        '<div><span style="color:#38bdf8;">■</span> Clips: <strong>' + clipsMb.toFixed(1) + ' MB</strong> (' + clipMins720.toFixed(0) + 'm @720p / ' + clipMins480.toFixed(0) + 'm @480p)</div>' +
+        '<div><span style="color:#d4b475;">■</span> CMS / Stills: <strong>' + htmlMb.toFixed(1) + ' MB</strong> (' + richPages.toLocaleString() + ' pgs / ' + stillFrames720.toLocaleString() + ' I-frames)</div>' +
+        '<div><span style="color:#38bdf8;">■</span> Clips: <strong>' + clipsMb.toFixed(1) + ' MB</strong> (' + clipMins720.toFixed(0) + 'm @720p / ' + clipMins250k.toFixed(0) + 'm @250k)</div>' +
         '<div><span style="color:#64c855;">■</span> Audio (66k LP2): <strong>' + audioExtraMb.toFixed(1) + ' MB</strong> (' + audioMins66.toFixed(0) + ' mins / ' + (audioMins66 / 60).toFixed(1) + ' hrs)</div>';
+
       drawDiagram(ow, oh, sw, sh, isInterlaced);
     }
 
-    const stillFrames720 = Math.floor((htmlMb * 1024) / 75);
-    const clipMins250k   = (clipsMb * 8) / (0.25 * 60); // Low-motion slide/diagram video @ 250 kbps (1.79 MB/min)
-
-      
     const preset720Btn = document.getElementById("preset720Btn");
     const preset1080Btn = document.getElementById("preset1080Btn");
 
@@ -521,7 +530,7 @@
       });
     }
 
-const inputs = new Array(
+    const inputs = new Array(
       outerWInput,
       outerHInput,
       safeWInput,
