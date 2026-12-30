@@ -408,8 +408,9 @@
         const mb264   = ((x264Mbps + audioMbps) * loop.secs) / 8;
         const mb265   = ((x265Mbps + audioMbps) * loop.secs) / 8;
 
+        const freeMb = Math.max(0, 870 - mb265);
         const fitTxt = mb265 <= 870
-          ? "FITS (" + Math.round((mb265 / 870) * 100) + "%)"
+          ? "FITS (" + formatBytes(freeMb) + " free)"
           : "OVER (" + (mb265 / 870).toFixed(1) + "x)";
 
         const tr = document.createElement("tr");
