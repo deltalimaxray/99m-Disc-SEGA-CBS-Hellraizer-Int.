@@ -494,7 +494,19 @@
       drawDiagram(ow, oh, sw, sh, isInterlaced);
     }
 
-    const inputs = [outerWInput, outerHInput, safeWInput, safeHInput, scanModeSelect, audioModelSelect, channelLayoutSelect];
+const inputs = new Array(
+      outerWInput,
+      outerHInput,
+      safeWInput,
+      safeHInput,
+      scanModeSelect,
+      audioModelSelect,
+      channelLayoutSelect,
+      document.getElementById("sliderHtml"),
+      document.getElementById("sliderClips"),
+      document.getElementById("sliderAudio")
+    );
+
     for (let j = 0; j < inputs.length; j++) {
       if (inputs[j]) {
         inputs[j].addEventListener("input", updateCalculator);
