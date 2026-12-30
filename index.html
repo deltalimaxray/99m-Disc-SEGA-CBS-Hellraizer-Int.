@@ -494,6 +494,10 @@
       drawDiagram(ow, oh, sw, sh, isInterlaced);
     }
 
+    const stillFrames720 = Math.floor((htmlMb * 1024) / 75);
+    const clipMins250k   = (clipsMb * 8) / (0.25 * 60); // Low-motion slide/diagram video @ 250 kbps (1.79 MB/min)
+
+      
     const preset720Btn = document.getElementById("preset720Btn");
     const preset1080Btn = document.getElementById("preset1080Btn");
 
