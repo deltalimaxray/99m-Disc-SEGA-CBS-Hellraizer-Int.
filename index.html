@@ -317,6 +317,17 @@
           <div id="barAudio" style="background:#64c855; transition:width 0.15s;" title="Compressed Audio Tracks"></div>
         </div>
 
+        <div style="margin-bottom:0.65rem; font-family:var(--font-mono); font-size:0.74rem; display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+          <label for="overflowAudioSelect" style="color:var(--text-muted);">Overflow Audio Export Codec:</label>
+          <select id="overflowAudioSelect" style="width:auto; padding:0.3rem 0.55rem; font-size:0.75rem;">
+            <option value="132" selected>132 kbps ATRAC3 SP (~2.8 hrs / 161 MB)</option>
+            <option value="66">66 kbps ATRAC3 LP2 (~5.7 hrs / 161 MB)</option>
+            <option value="48">48 kbps Opus / Low-Rate (~7.8 hrs / 161 MB)</option>
+          </select>
+          <span id="audioAutoAdvice" style="color:var(--gold);"></span>
+        </div>
+
+
         <div id="partitionLegend" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.55rem; font-family:var(--font-mono); font-size:0.74rem;"></div>
       </div>
 
@@ -486,7 +497,18 @@
       const richPages      = Math.floor((htmlMb * 1024) / 25);
       const clipMins720    = (clipsMb * 8) / (0.73 * 60);
       const clipMins250k   = (clipsMb * 8) / (0.25 * 60);
-      const audioMins66    = (audioExtraMb * 8) / (0.066 * 60);
+      const overflowKbps = parseFloat(document.getElementById("overflowAudioSelect").value) || 132;
+      const audioMins    = (audioExtraMb * 8) / ((overflowKbps / 1000) * 60);
+      const audioHrs     = audioMins / 60;
+
+      // Auto-step-down suggestion if remaining audio space is tight (< 1.5 hrs at 132 kbps)
+      let adviceTxt = "Fits cleanly at " + overflowKbps + " kbps";
+      if (overflowKbps === 132 && audioHrs < 1.5 && audioExtraMb > 0) {
+        const hrs66 = (audioExtraMb * 8) / (0.066 * 60 * 60);
+        const hrs48 = (audioExtraMb * 8) / (0.048 * 60 * 60);
+        adviceTxt = "Tight at 132k (" + audioHrs.toFixed(1) + "h) → Auto-step to 66k (" + hrs66.toFixed(1) + "h) or 48k (" + hrs48.toFixed(1) + "h)";
+      }
+      document.getElementById("audioAutoAdvice").textContent = adviceTxt;
 
       const pct = (val) => Math.min(100, (val / discTotalMb) * 100).toFixed(2) + "%";
       document.getElementById("barMaster").style.width = pct(master55Mb);
@@ -502,7 +524,7 @@
         '<div><span style="color:#f87171;">■</span> Master (55m): <strong>' + master55Mb.toFixed(1) + ' MB</strong></div>' +
         '<div><span style="color:#d4b475;">■</span> CMS / Stills: <strong>' + htmlMb.toFixed(1) + ' MB</strong> (' + richPages.toLocaleString() + ' pgs / ' + stillFrames720.toLocaleString() + ' I-frames)</div>' +
         '<div><span style="color:#38bdf8;">■</span> Clips: <strong>' + clipsMb.toFixed(1) + ' MB</strong> (' + clipMins720.toFixed(0) + 'm @720p / ' + clipMins250k.toFixed(0) + 'm @250k)</div>' +
-        '<div><span style="color:#64c855;">■</span> Audio (66k LP2): <strong>' + audioExtraMb.toFixed(1) + ' MB</strong> (' + audioMins66.toFixed(0) + ' mins / ' + (audioMins66 / 60).toFixed(1) + ' hrs)</div>';
+        '<div><span style="color:#64c855;">■</span> Audio (' + overflowKbps + 'k): <strong>' + audioExtraMb.toFixed(1) + ' MB</strong> (' + audioMins.toFixed(0) + ' mins / ' + audioHrs.toFixed(1) + ' hrs)</div>';
 
       drawDiagram(ow, oh, sw, sh, isInterlaced);
     }
@@ -540,7 +562,8 @@
       channelLayoutSelect,
       document.getElementById("sliderHtml"),
       document.getElementById("sliderClips"),
-      document.getElementById("sliderAudio")
+      document.getElementById("sliderAudio"),
+      document.getElementById("overflowAudioSelect")
     );
 
     for (let j = 0; j < inputs.length; j++) {
