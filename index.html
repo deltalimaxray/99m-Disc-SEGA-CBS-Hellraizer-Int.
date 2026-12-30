@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Video Format, Safe Viewport &amp; Interlace Loop Calculator</title>
+  <title>Video Format, Safe Viewport &amp; Multi-Codec Loop Calculator</title>
   <style>
     :root {
       --bg-body: #110c0d;
@@ -30,7 +30,7 @@
       line-height: 1.5;
     }
 
-    .container { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 1rem; }
+    .container { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 1rem; }
 
     .card {
       background-color: var(--bg-card);
@@ -66,7 +66,7 @@
 
     .control-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
       gap: 0.85rem;
       margin-bottom: 1.1rem;
     }
@@ -93,7 +93,7 @@
       padding: 0.45rem 0.6rem;
       border-radius: 6px;
       font-family: var(--font-mono);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
     }
 
@@ -118,7 +118,7 @@
 
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 0.75rem;
       margin-bottom: 1rem;
     }
@@ -138,7 +138,7 @@
 
     .metric-value {
       font-family: var(--font-mono);
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 800;
       color: var(--gold);
       margin-top: 0.2rem;
@@ -147,10 +147,13 @@
     .metric-value.green { color: var(--accent-green); }
     .metric-value.blue { color: var(--accent-blue); }
 
+    .table-wrap { overflow-x: auto; }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
+      min-width: 680px;
     }
 
     th, td {
@@ -160,7 +163,7 @@
       font-family: var(--font-mono);
     }
 
-    th { color: var(--gold); font-size: 0.74rem; }
+    th { color: var(--gold); font-size: 0.73rem; }
 
     .notes-box {
       margin-top: 1rem;
@@ -178,19 +181,19 @@
   <div class="container">
     <div class="card">
       <div class="header-row">
-        <div class="title-main">Video Format, Safe Viewport &amp; Interlace Loop Calculator</div>
-        <span class="badge" id="aspectBadge">1280×768 (5:3) → 1024×720 Safe</span>
+        <div class="title-main">Multi-Codec Loop Calculator • MPEG-2, MPEG-4, x264 &amp; x265</div>
+        <span class="badge" id="aspectBadge">1280×768 → 1024×720 Safe</span>
       </div>
 
       <div class="control-grid">
         <div class="input-box">
           <label class="input-label" for="outerWInput">Container Width (px)</label>
-          <input type="number" id="outerWInput" value="1280" min="640" max="3840" step="16" />
+          <input type="number" id="outerWInput" value="1280" min="352" max="3840" step="16" />
         </div>
 
         <div class="input-box">
           <label class="input-label" for="outerHInput">Container Height (px)</label>
-          <input type="number" id="outerHInput" value="768" min="480" max="2160" step="16" />
+          <input type="number" id="outerHInput" value="768" min="240" max="2160" step="16" />
         </div>
 
         <div class="input-box">
@@ -214,8 +217,14 @@
         </div>
 
         <div class="input-box">
-          <label class="input-label" for="bitrateInput">Target Bitrate (Mbps)</label>
-          <input type="number" id="bitrateInput" value="2.0" min="0.2" max="50" step="0.1" />
+          <label class="input-label" for="audioModelSelect">Disc Audio Layer (VCD / ATRAC)</label>
+          <select id="audioModelSelect">
+            <option value="0" selected>Video Only (0 kbps)</option>
+            <option value="224">VCD Standard MP2 (224 kbps)</option>
+            <option value="132">ATRAC3 SP Stereo (132 kbps)</option>
+            <option value="66">ATRAC3 LP2 Long-Play (66 kbps)</option>
+            <option value="192">DVD AC-3 / MP2 (192 kbps)</option>
+          </select>
         </div>
       </div>
 
@@ -228,41 +237,43 @@
 
       <div class="metrics-grid">
         <div class="metric-card">
-          <div class="metric-title">Active Safe Area</div>
-          <div class="metric-value green" id="safePctVal">75.00%</div>
+          <div class="metric-title">MPEG-2 Clean Floor</div>
+          <div class="metric-value" id="mpeg2RateVal">4.51 Mbps</div>
         </div>
         <div class="metric-card">
-          <div class="metric-title">Pixels Per Field / Frame</div>
-          <div class="metric-value" id="fieldPixelsVal">491,520 px</div>
+          <div class="metric-title">MPEG-4 ASP Floor</div>
+          <div class="metric-value" id="mpeg4RateVal">2.90 Mbps</div>
         </div>
         <div class="metric-card">
-          <div class="metric-title">Field Cadence</div>
-          <div class="metric-value blue" id="cadenceVal">16.67 ms / field</div>
+          <div class="metric-title">x264 (AVC) Floor</div>
+          <div class="metric-value blue" id="x264RateVal">1.74 Mbps</div>
         </div>
         <div class="metric-card">
-          <div class="metric-title">Bits Per Pixel (BPP)</div>
-          <div class="metric-value" id="bppVal">0.068 bpp</div>
+          <div class="metric-title">x265 (HEVC) Floor</div>
+          <div class="metric-value green" id="x265RateVal">0.97 Mbps</div>
         </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Loop Duration</th>
-            <th>Seconds</th>
-            <th>At 2.0 Mbps (Target)</th>
-            <th>Custom Bitrate Size</th>
-            <th>99-Min CD Fit (~870 MB)</th>
-          </tr>
-        </thead>
-        <tbody id="loopTableBody"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Loop Duration</th>
+              <th>MPEG-2 (DVD)</th>
+              <th>MPEG-4 (ASP)</th>
+              <th>x264 (AVC)</th>
+              <th>x265 (HEVC)</th>
+              <th>99-Min Disc (870 MB)</th>
+            </tr>
+          </thead>
+          <tbody id="loopTableBody"></tbody>
+        </table>
+      </div>
 
       <div class="notes-box">
-        <strong style="color:var(--gold);">Safe Interlace &amp; Browser HUD Implementation Notes:</strong><br />
-        • <strong>Even-Scanline Alignment:</strong> Because both <code>768</code> and <code>720</code> are multiples of 16 (and 2), top-field (even lines) and bottom-field (odd lines) split cleanly with zero chroma-subsampling bleed in YUV 4:2:0.<br />
-        • <strong>Preventing Interlace Combing on Text/UI:</strong> Keep horizontal UI borders and thin rules at least <code>2 px</code> thick so single-pixel horizontal lines do not flicker at 30 Hz between alternating fields.<br />
-        • <strong>Fullscreen vs. Browser HUD Zoom:</strong> Keep interactive controls inside the centered <code>1024×720</code> safe zone so zooming out to reveal browser chrome/HUD trims only the <code>128 px</code> side pillars and <code>24 px</code> top/bottom bars.
+        <strong style="color:var(--gold);">VCD, DVD &amp; Modern Codec Notes:</strong><br />
+        • <strong>Classic VCD Baseline:</strong> Standard Video CD uses MPEG-1/MPEG-2 at <code>352×240</code> (NTSC) or <code>352×288</code> (PAL) with <code>1.15 Mbps</code> video + <code>224 kbps</code> audio (~10 MB/min, fitting 99 minutes onto an 870 MB disc).<br />
+        • <strong>Scaling up to 1280×768:</strong> Because <code>1280×768</code> has ~11.6× more pixels than VCD, legacy MPEG-2 requires ~<code>4.5 Mbps</code> to avoid blocking, whereas <strong>x265 (HEVC)</strong> + <strong>ATRAC3 LP2 (66 kbps)</strong> brings it back down to ~<code>1.04 Mbps</code>—fitting a full <strong>15-minute loop in ~117 MB</strong> with crisp edges.
       </div>
     </div>
   </div>
@@ -273,24 +284,24 @@
     const safeWInput = document.getElementById("safeWInput");
     const safeHInput = document.getElementById("safeHInput");
     const scanModeSelect = document.getElementById("scanModeSelect");
-    const bitrateInput = document.getElementById("bitrateInput");
+    const audioModelSelect = document.getElementById("audioModelSelect");
 
     const aspectBadge = document.getElementById("aspectBadge");
     const marginReadout = document.getElementById("marginReadout");
-    const safePctVal = document.getElementById("safePctVal");
-    const fieldPixelsVal = document.getElementById("fieldPixelsVal");
-    const cadenceVal = document.getElementById("cadenceVal");
-    const bppVal = document.getElementById("bppVal");
+    const mpeg2RateVal = document.getElementById("mpeg2RateVal");
+    const mpeg4RateVal = document.getElementById("mpeg4RateVal");
+    const x264RateVal = document.getElementById("x264RateVal");
+    const x265RateVal = document.getElementById("x265RateVal");
     const loopTableBody = document.getElementById("loopTableBody");
 
     const safeCanvas = document.getElementById("safeCanvas");
     const sCtx = safeCanvas.getContext("2d");
-
     const LOOPS = new Array(
-      { label: "1-Minute Loop",  secs: 60 },
-      { label: "15-Minute Loop", secs: 900 },
-      { label: "30-Hour Loop",   secs: 108000 },
-{ label: "60-Hour Loop",   secs: 216000 }
+{ label: "1-Min Loop",   secs: 60 },
+{ label: "15-Min Loop",  secs: 900 },
+{ label: "99-Min Disc",  secs: 5940 },
+{ label: "30-Hr Loop",   secs: 108000 },
+{ label: "60-Hr Loop",   secs: 216000 }
 );
 function formatBytes(megabytes) {
 if (megabytes >= 1024) {
@@ -307,20 +318,17 @@ const drawOW = ow * scale;
 const drawOH = oh * scale;
 const ox = (cw - drawOW) / 2;
 const oy = (ch - drawOH) / 2;
-// Outer 1280x768 container
 sCtx.fillStyle = "#2b1d20";
 sCtx.fillRect(ox, oy, drawOW, drawOH);
 sCtx.strokeStyle = "#d4b475";
 sCtx.lineWidth = 1.5;
 sCtx.strokeRect(ox, oy, drawOW, drawOH);
-// Interlace scanline visualization
 if (isInterlaced) {
 sCtx.fillStyle = "rgba(212, 180, 117, 0.08)";
 for (let y = oy; y < oy + drawOH; y += 4) {
 sCtx.fillRect(ox, y, drawOW, 1.5);
 }
 }
-// Inner 1024x720 safe region
 const drawSW = Math.min(drawOW, sw * scale);
 const drawSH = Math.min(drawOH, sh * scale);
 const sx = ox + (drawOW - drawSW) / 2;
@@ -345,45 +353,50 @@ const oh = Math.max(240, parseInt(outerHInput.value, 10) || 768);
 const sw = Math.min(ow, Math.max(160, parseInt(safeWInput.value, 10) || 1024));
 const sh = Math.min(oh, Math.max(120, parseInt(safeHInput.value, 10) || 720));
 const mode = scanModeSelect.value;
-const mbps = Math.max(0.1, parseFloat(bitrateInput.value) || 2.0);
+const audioMbps = (parseFloat(audioModelSelect.value) || 0) / 1000;
 const isInterlaced = mode.endsWith("i");
 const fps = (mode === "60i" || mode === "30p") ? 30 : (mode === "50i" ? 25 : 60);
-const fieldRate = isInterlaced ? fps * 2 : fps;
 const totalPx = ow * oh;
-const safePx = sw * sh;
-const safePct = (safePx / totalPx) * 100;
-const fieldPx = isInterlaced ? Math.round(totalPx / 2) : totalPx;
-const cadenceMs = 1000 / fieldRate;
-const bpp = (mbps * 1000000) / (totalPx * fps);
+// Artifact-free BPP floors for UI / vector / video content
+const mpeg2Mbps = (totalPx * fps * 0.153) / 1000000;
+const mpeg4Mbps = (totalPx * fps * 0.098) / 1000000;
+const x264Mbps  = (totalPx * fps * 0.059) / 1000000;
+const x265Mbps  = (totalPx * fps * 0.033) / 1000000;
 const padX = Math.floor((ow - sw) / 2);
 const padY = Math.floor((oh - sh) / 2);
 aspectBadge.textContent = ow + "×" + oh + " → " + sw + "×" + sh + " Safe";
 marginReadout.textContent = "HUD Overscan Margins: Left/Right = " + padX + " px each | Top/Bottom = " + padY + " px each";
-safePctVal.textContent = safePct.toFixed(2) + "%";
-fieldPixelsVal.textContent = fieldPx.toLocaleString() + " px";
-cadenceVal.textContent = cadenceMs.toFixed(2) + " ms / " + (isInterlaced ? "field" : "frame");
-bppVal.textContent = bpp.toFixed(3) + " bpp";
+mpeg2RateVal.textContent = (mpeg2Mbps + audioMbps).toFixed(2) + " Mbps";
+mpeg4RateVal.textContent = (mpeg4Mbps + audioMbps).toFixed(2) + " Mbps";
+x264RateVal.textContent  = (x264Mbps + audioMbps).toFixed(2) + " Mbps";
+x265RateVal.textContent  = (x265Mbps + audioMbps).toFixed(2) + " Mbps";
 loopTableBody.innerHTML = "";
 LOOPS.forEach((loop) => {
-const sizeAt2Mbps = (2.0 * loop.secs) / 8;
-const sizeAtCustom = (mbps * loop.secs) / 8;
-const fits99MinCd = sizeAtCustom <= 870 ? "YES (≤870 MB)" : "NO (" + (sizeAtCustom / 870).toFixed(1) + "×)";
+const mbMpeg2 = ((mpeg2Mbps + audioMbps) * loop.secs) / 8;
+const mbMpeg4 = ((mpeg4Mbps + audioMbps) * loop.secs) / 8;
+const mb264   = ((x264Mbps + audioMbps) * loop.secs) / 8;
+const mb265   = ((x265Mbps + audioMbps) * loop.secs) / 8;
+const fitTxt = mb265 <= 870
+? "x265 FITS (" + Math.round((mb265 / 870) * 100) + "%)"
+: "OVER (" + (mb265 / 870).toFixed(1) + "×)";
 const tr = document.createElement("tr");
 tr.innerHTML =
 "" + loop.label + "" +
-"" + loop.secs.toLocaleString() + " s" +
-"" + formatBytes(sizeAt2Mbps) + "" +
-"" + formatBytes(sizeAtCustom) + "" +
-"" + fits99MinCd + "";
+"" + formatBytes(mbMpeg2) + "" +
+"" + formatBytes(mbMpeg4) + "" +
+'' + formatBytes(mb264) + "" +
+'' + formatBytes(mb265) + "" +
+"" + fitTxt + "";
 loopTableBody.appendChild(tr);
 });
 drawDiagram(ow, oh, sw, sh, isInterlaced);
 }
-[outerWInput, outerHInput, safeWInput, safeHInput, scanModeSelect, bitrateInput].forEach((el) => {
+[outerWInput, outerHInput, safeWInput, safeHInput, scanModeSelect, audioModelSelect].forEach((el) => {
 el.addEventListener("input", updateCalculator);
 el.addEventListener("change", updateCalculator);
 });
 updateCalculator();
+    
 </script>
 </body>
 </html>
