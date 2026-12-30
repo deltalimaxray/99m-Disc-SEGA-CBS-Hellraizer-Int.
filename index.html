@@ -157,10 +157,19 @@
     }
 
     th, td {
-      text-align: left;
-      padding: 0.55rem 0.6rem;
+      text-align: right;
+      padding: 0.55rem 0.7rem;
       border-bottom: 1px solid rgba(212, 180, 117, 0.22);
       font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      font-weight: 700;
+      color: var(--text-main);
     }
 
     th { color: var(--gold); font-size: 0.73rem; }
@@ -226,6 +235,17 @@
             <option value="192">DVD AC-3 / MP2 (192 kbps)</option>
           </select>
         </div>
+        
+        <div class="input-box">
+          <label class="input-label" for="channelLayoutSelect">Channel Layout (Web Audio)</label>
+          <select id="channelLayoutSelect">
+            <option value="1">1.0 Mono (Single Track)</option>
+            <option value="2" selected>2.0 Stereo / Dual-Mono (L + R)</option>
+            <option value="3">2.1 / 3-Ch (Stereo + 1 Silent Cue Track)</option>
+            <option value="4">4.0 Quadraphonic Wrap-Around (FL/FR/RL/RR)</option>
+          </select>
+        </div>
+
       </div>
 
       <div class="viewport-stage">
@@ -297,12 +317,13 @@
     const safeCanvas = document.getElementById("safeCanvas");
     const sCtx = safeCanvas.getContext("2d");
     const LOOPS = new Array(
-{ label: "1-Min Loop",   secs: 60 },
-{ label: "15-Min Loop",  secs: 900 },
-{ label: "99-Min Disc",  secs: 5940 },
-{ label: "30-Hr Loop",   secs: 108000 },
-{ label: "60-Hr Loop",   secs: 216000 }
-);
+      { label: "01 Min Loop (60 s)",       secs: 60 },
+      { label: "15 Min Loop (900 s)",      secs: 900 },
+      { label: "99 Min Disc (5,940 s)",    secs: 5940 },
+      { label: "30 Hr Loop (108,000 s)",   secs: 108000 },
+      { label: "60 Hr Loop (216,000 s)",   secs: 216000 }
+    );
+    
 function formatBytes(megabytes) {
 if (megabytes >= 1024) {
 return (megabytes / 1024).toFixed(2) + " GB";
@@ -353,42 +374,37 @@ const oh = Math.max(240, parseInt(outerHInput.value, 10) || 768);
 const sw = Math.min(ow, Math.max(160, parseInt(safeWInput.value, 10) || 1024));
 const sh = Math.min(oh, Math.max(120, parseInt(safeHInput.value, 10) || 720));
 const mode = scanModeSelect.value;
-const audioMbps = (parseFloat(audioModelSelect.value) || 0) / 1000;
+      const channelLayoutSelect = document.getElementById("channelLayoutSelect");
+      const channels = parseInt(channelLayoutSelect.value, 10) || 2;
+      const baseStereoKbps = parseFloat(audioModelSelect.value) || 0;
+      const totalAudioKbps = baseStereoKbps * (channels / 2);
+      const audioMbps = totalAudioKbps / 1000;
 const isInterlaced = mode.endsWith("i");
 const fps = (mode === "60i" || mode === "30p") ? 30 : (mode === "50i" ? 25 : 60);
 const totalPx = ow * oh;
 // Artifact-free BPP floors for UI / vector / video content
-const mpeg2Mbps = (totalPx * fps * 0.153) / 1000000;
-const mpeg4Mbps = (totalPx * fps * 0.098) / 1000000;
-const x264Mbps  = (totalPx * fps * 0.059) / 1000000;
-const x265Mbps  = (totalPx * fps * 0.033) / 1000000;
-const padX = Math.floor((ow - sw) / 2);
-const padY = Math.floor((oh - sh) / 2);
-aspectBadge.textContent = ow + "×" + oh + " → " + sw + "×" + sh + " Safe";
-marginReadout.textContent = "HUD Overscan Margins: Left/Right = " + padX + " px each | Top/Bottom = " + padY + " px each";
-mpeg2RateVal.textContent = (mpeg2Mbps + audioMbps).toFixed(2) + " Mbps";
-mpeg4RateVal.textContent = (mpeg4Mbps + audioMbps).toFixed(2) + " Mbps";
-x264RateVal.textContent  = (x264Mbps + audioMbps).toFixed(2) + " Mbps";
-x265RateVal.textContent  = (x265Mbps + audioMbps).toFixed(2) + " Mbps";
-loopTableBody.innerHTML = "";
-LOOPS.forEach((loop) => {
-const mbMpeg2 = ((mpeg2Mbps + audioMbps) * loop.secs) / 8;
-const mbMpeg4 = ((mpeg4Mbps + audioMbps) * loop.secs) / 8;
-const mb264   = ((x264Mbps + audioMbps) * loop.secs) / 8;
-const mb265   = ((x265Mbps + audioMbps) * loop.secs) / 8;
-const fitTxt = mb265 <= 870
-? "x265 FITS (" + Math.round((mb265 / 870) * 100) + "%)"
-: "OVER (" + (mb265 / 870).toFixed(1) + "×)";
-const tr = document.createElement("tr");
-tr.innerHTML =
-"" + loop.label + "" +
-"" + formatBytes(mbMpeg2) + "" +
-"" + formatBytes(mbMpeg4) + "" +
-'' + formatBytes(mb264) + "" +
-'' + formatBytes(mb265) + "" +
-"" + fitTxt + "";
-loopTableBody.appendChild(tr);
-});
+      loopTableBody.innerHTML = "";
+      LOOPS.forEach((loop) => {
+        const mbMpeg2 = ((mpeg2Mbps + audioMbps) * loop.secs) / 8;
+        const mbMpeg4 = ((mpeg4Mbps + audioMbps) * loop.secs) / 8;
+        const mb264   = ((x264Mbps + audioMbps) * loop.secs) / 8;
+        const mb265   = ((x265Mbps + audioMbps) * loop.secs) / 8;
+
+        const fitTxt = mb265 <= 870
+          ? "FITS (" + Math.round((mb265 / 870) * 100) + "%)"
+          : "OVER (" + (mb265 / 870).toFixed(1) + "×)";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + loop.label + "</td>" +
+          "<td>" + formatBytes(mbMpeg2) + "</td>" +
+          "<td>" + formatBytes(mbMpeg4) + "</td>" +
+          '<td style="color:var(--accent-blue);font-weight:700;">' + formatBytes(mb264) + "</td>" +
+          '<td style="color:var(--accent-green);font-weight:700;">' + formatBytes(mb265) + "</td>" +
+          "<td>" + fitTxt + "</td>";
+        loopTableBody.appendChild(tr);
+      });
+
 drawDiagram(ow, oh, sw, sh, isInterlaced);
 }
 [outerWInput, outerHInput, safeWInput, safeHInput, scanModeSelect, audioModelSelect].forEach((el) => {
