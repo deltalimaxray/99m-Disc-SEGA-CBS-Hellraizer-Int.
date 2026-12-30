@@ -158,21 +158,15 @@
 
     th, td {
       text-align: right;
-      padding: 0.55rem 0.7rem;
+      padding: 0.55rem 0.65rem;
       border-bottom: 1px solid rgba(212, 180, 117, 0.22);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-
-    th:first-child,
-    td:first-child {
-      text-align: left;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
+    th:first-child, td:first-child { text-align: left; font-weight: 700; color: var(--text-main); }
     th { color: var(--gold); font-size: 0.73rem; }
+
 
     .notes-box {
       margin-top: 1rem;
@@ -298,13 +292,14 @@
     </div>
   </div>
 
-  <script>
+    <script>
     const outerWInput = document.getElementById("outerWInput");
     const outerHInput = document.getElementById("outerHInput");
     const safeWInput = document.getElementById("safeWInput");
     const safeHInput = document.getElementById("safeHInput");
     const scanModeSelect = document.getElementById("scanModeSelect");
     const audioModelSelect = document.getElementById("audioModelSelect");
+    const channelLayoutSelect = document.getElementById("channelLayoutSelect");
 
     const aspectBadge = document.getElementById("aspectBadge");
     const marginReadout = document.getElementById("marginReadout");
@@ -316,75 +311,98 @@
 
     const safeCanvas = document.getElementById("safeCanvas");
     const sCtx = safeCanvas.getContext("2d");
-    const LOOPS = new Array[(
-      { label: "01 Min Loop (60 s)",       secs: 60 },
-      { label: "15 Min Loop (900 s)",      secs: 900 },
-      { label: "99 Min Disc (5,940 s)",    secs: 5940 },
-      { label: "30 Hr Loop (108,000 s)",   secs: 108000 },
-      { label: "60 Hr Loop (216,000 s)",   secs: 216000 }
-    )];
-    
-function formatBytes(megabytes) {
-if (megabytes >= 1024) {
-return (megabytes / 1024).toFixed(2) + " GB";
-}
-return megabytes.toFixed(1) + " MB";
-}
-function drawDiagram(ow, oh, sw, sh, isInterlaced) {
-const cw = safeCanvas.width;
-const ch = safeCanvas.height;
-sCtx.clearRect(0, 0, cw, ch);
-const scale = Math.min((cw - 24) / ow, (ch - 24) / oh);
-const drawOW = ow * scale;
-const drawOH = oh * scale;
-const ox = (cw - drawOW) / 2;
-const oy = (ch - drawOH) / 2;
-sCtx.fillStyle = "#2b1d20";
-sCtx.fillRect(ox, oy, drawOW, drawOH);
-sCtx.strokeStyle = "#d4b475";
-sCtx.lineWidth = 1.5;
-sCtx.strokeRect(ox, oy, drawOW, drawOH);
-if (isInterlaced) {
-sCtx.fillStyle = "rgba(212, 180, 117, 0.08)";
-for (let y = oy; y < oy + drawOH; y += 4) {
-sCtx.fillRect(ox, y, drawOW, 1.5);
-}
-}
-const drawSW = Math.min(drawOW, sw * scale);
-const drawSH = Math.min(drawOH, sh * scale);
-const sx = ox + (drawOW - drawSW) / 2;
-const sy = oy + (drawOH - drawSH) / 2;
-sCtx.fillStyle = "rgba(66, 18, 22, 0.85)";
-sCtx.fillRect(sx, sy, drawSW, drawSH);
-sCtx.strokeStyle = "#64c855";
-sCtx.lineWidth = 1.8;
-sCtx.strokeRect(sx, sy, drawSW, drawSH);
-sCtx.fillStyle = "#f6efe6";
-sCtx.font = "700 11px monospace";
-sCtx.textAlign = "center";
-sCtx.textBaseline = "middle";
-sCtx.fillText("SAFE HUD: " + sw + "×" + sh, cw / 2, ch / 2 - 8);
-sCtx.fillStyle = "#d4b475";
-sCtx.font = "600 10px monospace";
-sCtx.fillText("OUTER: " + ow + "×" + oh, cw / 2, ch / 2 + 10);
-}
-function updateCalculator() {
-const ow = Math.max(320, parseInt(outerWInput.value, 10) || 1280);
-const oh = Math.max(240, parseInt(outerHInput.value, 10) || 768);
-const sw = Math.min(ow, Math.max(160, parseInt(safeWInput.value, 10) || 1024));
-const sh = Math.min(oh, Math.max(120, parseInt(safeHInput.value, 10) || 720));
-const mode = scanModeSelect.value;
-      const channelLayoutSelect = document.getElementById("channelLayoutSelect");
-      const channels = parseInt(channelLayoutSelect.value, 10) || 2;
+
+    const LOOPS = [
+      { label: "01 Min Loop (60 s)",     secs: 60 },
+      { label: "15 Min Loop (900 s)",    secs: 900 },
+      { label: "99 Min Disc (5,940 s)",  secs: 5940 },
+      { label: "30 Hr Loop (108,000 s)", secs: 108000 },
+      { label: "60 Hr Loop (216,000 s)", secs: 216000 }
+    ];
+
+    function formatBytes(mb) {
+      return mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(1) + " MB";
+    }
+
+    function drawDiagram(ow, oh, sw, sh, isInterlaced) {
+      const cw = safeCanvas.width;
+      const ch = safeCanvas.height;
+      sCtx.clearRect(0, 0, cw, ch);
+
+      const scale = Math.min((cw - 24) / ow, (ch - 24) / oh);
+      const drawOW = ow * scale;
+      const drawOH = oh * scale;
+      const ox = (cw - drawOW) / 2;
+      const oy = (ch - drawOH) / 2;
+
+      sCtx.fillStyle = "#2b1d20";
+      sCtx.fillRect(ox, oy, drawOW, drawOH);
+      sCtx.strokeStyle = "#d4b475";
+      sCtx.lineWidth = 1.5;
+      sCtx.strokeRect(ox, oy, drawOW, drawOH);
+
+      if (isInterlaced) {
+        sCtx.fillStyle = "rgba(212, 180, 117, 0.1)";
+        for (let y = oy; y < oy + drawOH; y += 4) {
+          sCtx.fillRect(ox, y, drawOW, 1.5);
+        }
+      }
+
+      const drawSW = Math.min(drawOW, sw * scale);
+      const drawSH = Math.min(drawOH, sh * scale);
+      const sx = ox + (drawOW - drawSW) / 2;
+      const sy = oy + (drawOH - drawSH) / 2;
+
+      sCtx.fillStyle = "rgba(66, 18, 22, 0.88)";
+      sCtx.fillRect(sx, sy, drawSW, drawSH);
+      sCtx.strokeStyle = "#64c855";
+      sCtx.lineWidth = 1.8;
+      sCtx.strokeRect(sx, sy, drawSW, drawSH);
+
+      sCtx.fillStyle = "#f6efe6";
+      sCtx.font = "700 11px monospace";
+      sCtx.textAlign = "center";
+      sCtx.textBaseline = "middle";
+      sCtx.fillText("SAFE HUD: " + sw + "x" + sh, cw / 2, ch / 2 - 8);
+      sCtx.fillStyle = "#d4b475";
+      sCtx.font = "600 10px monospace";
+      sCtx.fillText("OUTER: " + ow + "x" + oh, cw / 2, ch / 2 + 10);
+    }
+
+    function updateCalculator() {
+      const ow = Math.max(320, parseInt(outerWInput.value, 10) || 1280);
+      const oh = Math.max(240, parseInt(outerHInput.value, 10) || 768);
+      const sw = Math.min(ow, Math.max(160, parseInt(safeWInput.value, 10) || 1024));
+      const sh = Math.min(oh, Math.max(120, parseInt(safeHInput.value, 10) || 720));
+      const mode = scanModeSelect.value;
+
+      const channels = channelLayoutSelect ? (parseInt(channelLayoutSelect.value, 10) || 2) : 2;
       const baseStereoKbps = parseFloat(audioModelSelect.value) || 0;
-      const totalAudioKbps = baseStereoKbps * (channels / 2);
-      const audioMbps = totalAudioKbps / 1000;
-const isInterlaced = mode.endsWith("i");
-const fps = (mode === "60i" || mode === "30p") ? 30 : (mode === "50i" ? 25 : 60);
-const totalPx = ow * oh;
-// Artifact-free BPP floors for UI / vector / video content
+      const audioMbps = (baseStereoKbps * (channels / 2)) / 1000;
+
+      const isInterlaced = mode.endsWith("i");
+      const fps = (mode === "60i" || mode === "30p") ? 30 : (mode === "50i" ? 25 : 60);
+      const totalPx = ow * oh;
+
+      const mpeg2Mbps = (totalPx * fps * 0.153) / 1000000;
+      const mpeg4Mbps = (totalPx * fps * 0.098) / 1000000;
+      const x264Mbps  = (totalPx * fps * 0.059) / 1000000;
+      const x265Mbps  = (totalPx * fps * 0.033) / 1000000;
+
+      const padX = Math.floor((ow - sw) / 2);
+      const padY = Math.floor((oh - sh) / 2);
+
+      aspectBadge.textContent = ow + "x" + oh + " -> " + sw + "x" + sh + " Safe";
+      marginReadout.textContent = "HUD Overscan Margins: Left/Right = " + padX + " px each | Top/Bottom = " + padY + " px each";
+
+      mpeg2RateVal.textContent = (mpeg2Mbps + audioMbps).toFixed(2) + " Mbps";
+      mpeg4RateVal.textContent = (mpeg4Mbps + audioMbps).toFixed(2) + " Mbps";
+      x264RateVal.textContent  = (x264Mbps + audioMbps).toFixed(2) + " Mbps";
+      x265RateVal.textContent  = (x265Mbps + audioMbps).toFixed(2) + " Mbps";
+
       loopTableBody.innerHTML = "";
-      LOOPS.forEach((loop) => {
+      for (let i = 0; i < LOOPS.length; i++) {
+        const loop = LOOPS[i];
         const mbMpeg2 = ((mpeg2Mbps + audioMbps) * loop.secs) / 8;
         const mbMpeg4 = ((mpeg4Mbps + audioMbps) * loop.secs) / 8;
         const mb264   = ((x264Mbps + audioMbps) * loop.secs) / 8;
@@ -392,7 +410,7 @@ const totalPx = ow * oh;
 
         const fitTxt = mb265 <= 870
           ? "FITS (" + Math.round((mb265 / 870) * 100) + "%)"
-          : "OVER (" + (mb265 / 870).toFixed(1) + "×)";
+          : "OVER (" + (mb265 / 870).toFixed(1) + "x)";
 
         const tr = document.createElement("tr");
         tr.innerHTML =
@@ -403,16 +421,20 @@ const totalPx = ow * oh;
           '<td style="color:var(--accent-green);font-weight:700;">' + formatBytes(mb265) + "</td>" +
           "<td>" + fitTxt + "</td>";
         loopTableBody.appendChild(tr);
-      });
+      }
 
-drawDiagram(ow, oh, sw, sh, isInterlaced);
-}
-[outerWInput, outerHInput, safeWInput, safeHInput, scanModeSelect, audioModelSelect].forEach((el) => {
-el.addEventListener("input", updateCalculator);
-el.addEventListener("change", updateCalculator);
-});
-updateCalculator();
+      drawDiagram(ow, oh, sw, sh, isInterlaced);
+    }
 
-</script>
+    const inputs = [outerWInput, outerHInput, safeWInput, safeHInput, scanModeSelect, audioModelSelect, channelLayoutSelect];
+    for (let j = 0; j < inputs.length; j++) {
+      if (inputs[j]) {
+        inputs[j].addEventListener("input", updateCalculator);
+        inputs[j].addEventListener("change", updateCalculator);
+      }
+    }
+
+    updateCalculator();
+  </script>
 </body>
 </html>
