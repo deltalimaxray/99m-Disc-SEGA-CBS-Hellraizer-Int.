@@ -289,6 +289,20 @@
         </table>
       </div>
 
+      <div class="notes-box" id="partitionBox" style="margin-top:1rem;">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.55rem;">
+          <strong style="color:var(--gold);">870 MB Disc Offline Partition Breakdown (55-Min 24p x265 Master)</strong>
+          <span id="partitionSummary" style="font-family:var(--font-mono); font-size:0.76rem; color:var(--accent-green);"></span>
+        </div>
+        <div style="display:flex; height:18px; border-radius:9px; overflow:hidden; border:1px solid var(--border-color); background:#0d090a; margin-bottom:0.65rem;">
+          <div id="barMaster" style="background:#8b1e24; transition:width 0.2s;" title="55-Min Master Video"></div>
+          <div id="barHtml" style="background:#d4b475; transition:width 0.2s;" title="Offline HTML & Index"></div>
+          <div id="barClips" style="background:#38bdf8; transition:width 0.2s;" title="Bonus x265 Clips"></div>
+          <div id="barAudio" style="background:#64c855; transition:width 0.2s;" title="Compressed Audio Tracks"></div>
+        </div>
+        <div id="partitionLegend" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:0.5rem; font-family:var(--font-mono); font-size:0.75rem;"></div>
+      </div>
+
       <div class="notes-box">
         <strong style="color:var(--gold);">VCD, DVD &amp; Modern Codec Notes:</strong><br />
         • <strong>Classic VCD Baseline:</strong> Standard Video CD uses MPEG-1/MPEG-2 at <code>352×240</code> (NTSC) or <code>352×288</code> (PAL) with <code>1.15 Mbps</code> video + <code>224 kbps</code> audio (~10 MB/min, fitting 99 minutes onto an 870 MB disc).<br />
@@ -429,6 +443,31 @@
         loopTableBody.appendChild(tr);
       }
 
+            const discTotalMb = 870;
+      const master55Mb = ((x265Mbps + audioMbps) * 3300) / 8;
+      const freeSpaceMb = Math.max(0, discTotalMb - master55Mb);
+
+      const htmlMb = freeSpaceMb > 0 ? Math.min(10, freeSpaceMb * 0.05) : 0;
+      const clipsMb = Math.max(0, (freeSpaceMb - htmlMb) * 0.68);
+      const audioExtraMb = Math.max(0, freeSpaceMb - htmlMb - clipsMb);
+      const pageCapacity = Math.floor((htmlMb * 1024) / 1.64);
+
+      const pct = (val) => Math.min(100, (val / discTotalMb) * 100).toFixed(2) + "%";
+      document.getElementById("barMaster").style.width = pct(master55Mb);
+      document.getElementById("barHtml").style.width = pct(htmlMb);
+      document.getElementById("barClips").style.width = pct(clipsMb);
+      document.getElementById("barAudio").style.width = pct(audioExtraMb);
+
+      document.getElementById("partitionSummary").textContent = freeSpaceMb > 0
+        ? "Free Data Partition: " + freeSpaceMb.toFixed(1) + " MB (" + ((freeSpaceMb / discTotalMb) * 100).toFixed(1) + "%)"
+        : "Master Exceeds 870 MB Disc";
+
+      document.getElementById("partitionLegend").innerHTML =
+        '<div><span style="color:#f87171;">■</span> Master (55m): <strong>' + master55Mb.toFixed(1) + ' MB</strong></div>' +
+        '<div><span style="color:#d4b475;">■</span> HTML (~' + pageCapacity.toLocaleString() + ' pgs): <strong>' + htmlMb.toFixed(1) + ' MB</strong></div>' +
+        '<div><span style="color:#38bdf8;">■</span> Bonus Clips: <strong>' + clipsMb.toFixed(1) + ' MB</strong></div>' +
+        '<div><span style="color:#64c855;">■</span> Extra Audio: <strong>' + audioExtraMb.toFixed(1) + ' MB</strong></div>';
+      
       drawDiagram(ow, oh, sw, sh, isInterlaced);
     }
 
