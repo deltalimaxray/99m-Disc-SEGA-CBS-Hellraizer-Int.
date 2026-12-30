@@ -316,13 +316,13 @@
 
     const safeCanvas = document.getElementById("safeCanvas");
     const sCtx = safeCanvas.getContext("2d");
-    const LOOPS = new Array(
+    const LOOPS = new Array[(
       { label: "01 Min Loop (60 s)",       secs: 60 },
       { label: "15 Min Loop (900 s)",      secs: 900 },
       { label: "99 Min Disc (5,940 s)",    secs: 5940 },
       { label: "30 Hr Loop (108,000 s)",   secs: 108000 },
       { label: "60 Hr Loop (216,000 s)",   secs: 216000 }
-    );
+    )];
     
 function formatBytes(megabytes) {
 if (megabytes >= 1024) {
@@ -412,7 +412,7 @@ el.addEventListener("input", updateCalculator);
 el.addEventListener("change", updateCalculator);
 });
 updateCalculator();
-    
+
 </script>
 </body>
 </html>
