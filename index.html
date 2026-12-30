@@ -440,6 +440,22 @@
       }
     }
 
+          document.getElementById("preset720Btn").addEventListener("click", () => {
+      outerWInput.value = 1280;
+      outerHInput.value = 720;
+      safeWInput.value = 1152;
+      safeHInput.value = 648;
+      updateCalculator();
+    });
+
+    document.getElementById("preset1080Btn").addEventListener("click", () => {
+      outerWInput.value = 1920;
+      outerHInput.value = 1080;
+      safeWInput.value = 1728;
+      safeHInput.value = 972;
+      updateCalculator();
+    });
+
     updateCalculator();
   </script>
 </body>
