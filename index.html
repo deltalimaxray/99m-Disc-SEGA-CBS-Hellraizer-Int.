@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Format, Safe Viewport &amp; Interlace Loop Calculator</title>
+  <style>
+    :root {
+      --bg-body: #110c0d;
+      --bg-card: #1d1416;
+      --bg-input: #2b1d20;
+      --border-color: #6b4e2e;
+      --gold: #d4b475;
+      --text-main: #f6efe6;
+      --text-muted: #c2b29f;
+      --accent-green: #64c855;
+      --accent-blue: #38bdf8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      display: flex;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+      line-height: 1.5;
+    }
+
+    .container { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 1rem; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 1.25rem 1.4rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(212, 180, 117, 0.35);
+    }
+
+    .title-main { font-size: 1.05rem; font-weight: 700; }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--gold);
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .input-box {
+      background: #140e10;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.45rem 0.6rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .viewport-stage {
+      background: #140e10;
+      border: 1px solid rgba(212, 180, 117, 0.35);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    canvas#safeCanvas {
+      max-width: 100%;
+      border: 1px solid var(--gold);
+      border-radius: 6px;
+      background: #0d090a;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .metric-card {
+      background: #140e10;
+      border: 1px solid rgba(212, 180, 117, 0.35);
+      border-radius: 10px;
+      padding: 0.8rem;
+    }
+
+    .metric-title {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-top: 0.2rem;
+    }
+
+    .metric-value.green { color: var(--accent-green); }
+    .metric-value.blue { color: var(--accent-blue); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.6rem;
+      border-bottom: 1px solid rgba(212, 180, 117, 0.22);
+      font-family: var(--font-mono);
+    }
+
+    th { color: var(--gold); font-size: 0.74rem; }
+
+    .notes-box {
+      margin-top: 1rem;
+      background: #140e10;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">Video Format, Safe Viewport &amp; Interlace Loop Calculator</div>
+        <span class="badge" id="aspectBadge">1280×768 (5:3) → 1024×720 Safe</span>
+      </div>
+
+      <div class="control-grid">
+        <div class="input-box">
+          <label class="input-label" for="outerWInput">Container Width (px)</label>
+          <input type="number" id="outerWInput" value="1280" min="640" max="3840" step="16" />
+        </div>
+
+        <div class="input-box">
+          <label class="input-label" for="outerHInput">Container Height (px)</label>
+          <input type="number" id="outerHInput" value="768" min="480" max="2160" step="16" />
+        </div>
+
+        <div class="input-box">
+          <label class="input-label" for="safeWInput">Safe Viewable Width (px)</label>
+          <input type="number" id="safeWInput" value="1024" min="320" max="3840" step="16" />
+        </div>
+
+        <div class="input-box">
+          <label class="input-label" for="safeHInput">Safe Viewable Height (px)</label>
+          <input type="number" id="safeHInput" value="720" min="240" max="2160" step="16" />
+        </div>
+
+        <div class="input-box">
+          <label class="input-label" for="scanModeSelect">Scan &amp; Field Mode</label>
+          <select id="scanModeSelect">
+            <option value="60i" selected>60i Interlaced (30 fps / 60 fields • TFF)</option>
+            <option value="50i">50i PAL Interlaced (25 fps / 50 fields • TFF)</option>
+            <option value="30p">30p Progressive (30 full frames/sec)</option>
+            <option value="60p">60p Progressive (60 full frames/sec)</option>
+          </select>
+        </div>
+
+        <div class="input-box">
+          <label class="input-label" for="bitrateInput">Target Bitrate (Mbps)</label>
+          <input type="number" id="bitrateInput" value="2.0" min="0.2" max="50" step="0.1" />
+        </div>
+      </div>
+
+      <div class="viewport-stage">
+        <canvas id="safeCanvas" width="440" height="264"></canvas>
+        <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);" id="marginReadout">
+          HUD Overscan Margins: Left/Right = 128 px each | Top/Bottom = 24 px each
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-title">Active Safe Area</div>
+          <div class="metric-value green" id="safePctVal">75.00%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-title">Pixels Per Field / Frame</div>
+          <div class="metric-value" id="fieldPixelsVal">491,520 px</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-title">Field Cadence</div>
+          <div class="metric-value blue" id="cadenceVal">16.67 ms / field</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-title">Bits Per Pixel (BPP)</div>
+          <div class="metric-value" id="bppVal">0.068 bpp</div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Loop Duration</th>
+            <th>Seconds</th>
+            <th>At 2.0 Mbps (Target)</th>
+            <th>Custom Bitrate Size</th>
+            <th>99-Min CD Fit (~870 MB)</th>
+          </tr>
+        </thead>
+        <tbody id="loopTableBody"></tbody>
+      </table>
+
+      <div class="notes-box">
+        <strong style="color:var(--gold);">Safe Interlace &amp; Browser HUD Implementation Notes:</strong><br />
+        • <strong>Even-Scanline Alignment:</strong> Because both <code>768</code> and <code>720</code> are multiples of 16 (and 2), top-field (even lines) and bottom-field (odd lines) split cleanly with zero chroma-subsampling bleed in YUV 4:2:0.<br />
+        • <strong>Preventing Interlace Combing on Text/UI:</strong> Keep horizontal UI borders and thin rules at least <code>2 px</code> thick so single-pixel horizontal lines do not flicker at 30 Hz between alternating fields.<br />
+        • <strong>Fullscreen vs. Browser HUD Zoom:</strong> Keep interactive controls inside the centered <code>1024×720</code> safe zone so zooming out to reveal browser chrome/HUD trims only the <code>128 px</code> side pillars and <code>24 px</code> top/bottom bars.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const outerWInput = document.getElementById("outerWInput");
+    const outerHInput = document.getElementById("outerHInput");
+    const safeWInput = document.getElementById("safeWInput");
+    const safeHInput = document.getElementById("safeHInput");
+    const scanModeSelect = document.getElementById("scanModeSelect");
+    const bitrateInput = document.getElementById("bitrateInput");
+
+    const aspectBadge = document.getElementById("aspectBadge");
+    const marginReadout = document.getElementById("marginReadout");
+    const safePctVal = document.getElementById("safePctVal");
+    const fieldPixelsVal = document.getElementById("fieldPixelsVal");
+    const cadenceVal = document.getElementById("cadenceVal");
+    const bppVal = document.getElementById("bppVal");
+    const loopTableBody = document.getElementById("loopTableBody");
+
+    const safeCanvas = document.getElementById("safeCanvas");
+    const sCtx = safeCanvas.getContext("2d");
+
+    const LOOPS = new Array(
+      { label: "1-Minute Loop",  secs: 60 },
+      { label: "15-Minute Loop", secs: 900 },
+      { label: "30-Hour Loop",   secs: 108000 },
+{ label: "60-Hour Loop",   secs: 216000 }
+);
+function formatBytes(megabytes) {
+if (megabytes >= 1024) {
+return (megabytes / 1024).toFixed(2) + " GB";
+}
+return megabytes.toFixed(1) + " MB";
+}
+function drawDiagram(ow, oh, sw, sh, isInterlaced) {
+const cw = safeCanvas.width;
+const ch = safeCanvas.height;
+sCtx.clearRect(0, 0, cw, ch);
+const scale = Math.min((cw - 24) / ow, (ch - 24) / oh);
+const drawOW = ow * scale;
+const drawOH = oh * scale;
+const ox = (cw - drawOW) / 2;
+const oy = (ch - drawOH) / 2;
+// Outer 1280x768 container
+sCtx.fillStyle = "#2b1d20";
+sCtx.fillRect(ox, oy, drawOW, drawOH);
+sCtx.strokeStyle = "#d4b475";
+sCtx.lineWidth = 1.5;
+sCtx.strokeRect(ox, oy, drawOW, drawOH);
+// Interlace scanline visualization
+if (isInterlaced) {
+sCtx.fillStyle = "rgba(212, 180, 117, 0.08)";
+for (let y = oy; y < oy + drawOH; y += 4) {
+sCtx.fillRect(ox, y, drawOW, 1.5);
+}
+}
+// Inner 1024x720 safe region
+const drawSW = Math.min(drawOW, sw * scale);
+const drawSH = Math.min(drawOH, sh * scale);
+const sx = ox + (drawOW - drawSW) / 2;
+const sy = oy + (drawOH - drawSH) / 2;
+sCtx.fillStyle = "rgba(66, 18, 22, 0.85)";
+sCtx.fillRect(sx, sy, drawSW, drawSH);
+sCtx.strokeStyle = "#64c855";
+sCtx.lineWidth = 1.8;
+sCtx.strokeRect(sx, sy, drawSW, drawSH);
+sCtx.fillStyle = "#f6efe6";
+sCtx.font = "700 11px monospace";
+sCtx.textAlign = "center";
+sCtx.textBaseline = "middle";
+sCtx.fillText("SAFE HUD: " + sw + "×" + sh, cw / 2, ch / 2 - 8);
+sCtx.fillStyle = "#d4b475";
+sCtx.font = "600 10px monospace";
+sCtx.fillText("OUTER: " + ow + "×" + oh, cw / 2, ch / 2 + 10);
+}
+function updateCalculator() {
+const ow = Math.max(320, parseInt(outerWInput.value, 10) || 1280);
+const oh = Math.max(240, parseInt(outerHInput.value, 10) || 768);
+const sw = Math.min(ow, Math.max(160, parseInt(safeWInput.value, 10) || 1024));
+const sh = Math.min(oh, Math.max(120, parseInt(safeHInput.value, 10) || 720));
+const mode = scanModeSelect.value;
+const mbps = Math.max(0.1, parseFloat(bitrateInput.value) || 2.0);
+const isInterlaced = mode.endsWith("i");
+const fps = (mode === "60i" || mode === "30p") ? 30 : (mode === "50i" ? 25 : 60);
+const fieldRate = isInterlaced ? fps * 2 : fps;
+const totalPx = ow * oh;
+const safePx = sw * sh;
+const safePct = (safePx / totalPx) * 100;
+const fieldPx = isInterlaced ? Math.round(totalPx / 2) : totalPx;
+const cadenceMs = 1000 / fieldRate;
+const bpp = (mbps * 1000000) / (totalPx * fps);
+const padX = Math.floor((ow - sw) / 2);
+const padY = Math.floor((oh - sh) / 2);
+aspectBadge.textContent = ow + "×" + oh + " → " + sw + "×" + sh + " Safe";
+marginReadout.textContent = "HUD Overscan Margins: Left/Right = " + padX + " px each | Top/Bottom = " + padY + " px each";
+safePctVal.textContent = safePct.toFixed(2) + "%";
+fieldPixelsVal.textContent = fieldPx.toLocaleString() + " px";
+cadenceVal.textContent = cadenceMs.toFixed(2) + " ms / " + (isInterlaced ? "field" : "frame");
+bppVal.textContent = bpp.toFixed(3) + " bpp";
+loopTableBody.innerHTML = "";
+LOOPS.forEach((loop) => {
+const sizeAt2Mbps = (2.0 * loop.secs) / 8;
+const sizeAtCustom = (mbps * loop.secs) / 8;
+const fits99MinCd = sizeAtCustom <= 870 ? "YES (≤870 MB)" : "NO (" + (sizeAtCustom / 870).toFixed(1) + "×)";
+const tr = document.createElement("tr");
+tr.innerHTML =
+"" + loop.label + "" +
+"" + loop.secs.toLocaleString() + " s" +
+"" + formatBytes(sizeAt2Mbps) + "" +
+"" + formatBytes(sizeAtCustom) + "" +
+"" + fits99MinCd + "";
+loopTableBody.appendChild(tr);
+});
+drawDiagram(ow, oh, sw, sh, isInterlaced);
+}
+[outerWInput, outerHInput, safeWInput, safeHInput, scanModeSelect, bitrateInput].forEach((el) => {
+el.addEventListener("input", updateCalculator);
+el.addEventListener("change", updateCalculator);
+});
+updateCalculator();
+</script>
+</body>
+</html>
