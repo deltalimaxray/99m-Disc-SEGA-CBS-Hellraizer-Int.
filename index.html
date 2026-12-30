@@ -290,17 +290,34 @@
       </div>
 
       <div class="notes-box" id="partitionBox" style="margin-top:1rem;">
-        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.55rem;">
-          <strong style="color:var(--gold);">870 MB Disc Offline Partition Breakdown (55-Min 24p x265 Master)</strong>
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+          <strong style="color:var(--gold);">870 MB Disc Offline Partition &amp; Tri-Ratio Sliders (55-Min 24p x265 Master)</strong>
           <span id="partitionSummary" style="font-family:var(--font-mono); font-size:0.76rem; color:var(--accent-green);"></span>
         </div>
-        <div style="display:flex; height:18px; border-radius:9px; overflow:hidden; border:1px solid var(--border-color); background:#0d090a; margin-bottom:0.65rem;">
-          <div id="barMaster" style="background:#8b1e24; transition:width 0.2s;" title="55-Min Master Video"></div>
-          <div id="barHtml" style="background:#d4b475; transition:width 0.2s;" title="Offline HTML & Index"></div>
-          <div id="barClips" style="background:#38bdf8; transition:width 0.2s;" title="Bonus x265 Clips"></div>
-          <div id="barAudio" style="background:#64c855; transition:width 0.2s;" title="Compressed Audio Tracks"></div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.65rem; margin-bottom:0.75rem; font-family:var(--font-mono); font-size:0.74rem;">
+          <label style="background:#0d090a; padding:0.45rem 0.6rem; border-radius:6px; border:1px solid var(--border-color);">
+            HTML/CMS Weight: <strong id="wHtmlVal" style="color:var(--gold);">2%</strong>
+            <input type="range" id="sliderHtml" min="1" max="50" value="2" style="width:100%; margin-top:4px; accent-color:#d4b475;" />
+          </label>
+          <label style="background:#0d090a; padding:0.45rem 0.6rem; border-radius:6px; border:1px solid var(--border-color);">
+            Video Clips Weight: <strong id="wClipsVal" style="color:var(--accent-blue);">68%</strong>
+            <input type="range" id="sliderClips" min="5" max="90" value="68" style="width:100%; margin-top:4px; accent-color:#38bdf8;" />
+          </label>
+          <label style="background:#0d090a; padding:0.45rem 0.6rem; border-radius:6px; border:1px solid var(--border-color);">
+            Audio Tracks Weight: <strong id="wAudioVal" style="color:var(--accent-green);">30%</strong>
+            <input type="range" id="sliderAudio" min="5" max="90" value="30" style="width:100%; margin-top:4px; accent-color:#64c855;" />
+          </label>
         </div>
-        <div id="partitionLegend" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:0.5rem; font-family:var(--font-mono); font-size:0.75rem;"></div>
+
+        <div style="display:flex; height:18px; border-radius:9px; overflow:hidden; border:1px solid var(--border-color); background:#0d090a; margin-bottom:0.65rem;">
+          <div id="barMaster" style="background:#8b1e24; transition:width 0.15s;" title="55-Min Master Video"></div>
+          <div id="barHtml" style="background:#d4b475; transition:width 0.15s;" title="Offline HTML & CMS Pages"></div>
+          <div id="barClips" style="background:#38bdf8; transition:width 0.15s;" title="Bonus x265 Clips"></div>
+          <div id="barAudio" style="background:#64c855; transition:width 0.15s;" title="Compressed Audio Tracks"></div>
+        </div>
+
+        <div id="partitionLegend" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.55rem; font-family:var(--font-mono); font-size:0.74rem;"></div>
       </div>
 
       <div class="notes-box">
